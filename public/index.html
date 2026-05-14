@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokedex</title>
+    <link rel='stylesheet' href='/style.css' />
+</head>
+<body>
+    <h1>Pokedex</h1>
+    <p class='substitulo'>Digite o nome de um Pokemon para pesquisar</p>
+
+    <div class='busca'>
+        <input type='text' id='inputPokemon'
+        placeholder='Ex: pikachu, bulbasaur...'
+        onkeydown="if(event.key==='Enter') buscar()" />
+        <button onclick='buscar()'>Buscar</button>
+    </div>
+
+    <div id='resultado'></div>
+
+<script>
+    async function buscar() {
+        const nomeInput = document.getElementById('inputPokemon').value.trim().toLowerCase();
+        const div = document.getElementById('resultado');
+
+        if (!nomeInput) {
+            div.innerHTML = '<div class="erro">Digite o nome!</div>';
+            return;
+        }
+
+        div.innerHTML = '<div class="carregando">Buscando...</div>';
+
+        try {
+            const resposta = await fetch(`/api/pokemon/${nomeInput}`);
+            const dados = await resposta.json();
+
+            if (!resposta.ok) {
+                div.innerHTML = `<div class="erro">${dados.erro || 'Pokémon não encontrado'}</div>`;
+                return;
+            }
+
+            // Mapeia os tipos criando os spans correspondentes
+            const tiposHTML = dados.tipos
+                .map((t) => `<span class="tipo ${t}">${t}</span>`)
+                .join('');
+
+            // Monta o card de resultado
+            div.innerHTML = `
+                <div class='card'>
+                    <img src='${dados.imagem}' alt='${dados.nome}' />
+                    <h2>${dados.nome}</h2>
+                    <p class='numero'>#${String(dados.id).padStart(3, '0')}</p>
+                    <div class='tipos'>${tiposHTML}</div>
+                    
+                    <div class='info-grid'>
+                        <div class='info-item'>
+                            <div class='label'>Altura</div>
+                            <div class='value'>${dados.altura}m</div>
+                        </div>
+                        <div class='info-item'>
+                            <div class='label'>Peso</div>
+                            <div class='value'>${dados.peso}kg</div>
+                        </div>
+                    </div>
+
+                    <div class='habilidades'>
+                        <strong>Habilidades:</strong> ${dados.habilidades.join(', ')}
+                    </div>
+                </div>`;
+        } catch (es) {
+            div.innerHTML = '<div class="erro">Erro ao conectar com o servidor.</div>';
+            console.error(erro);
+        }
+    }
+</script>
+</body>
+</html>
